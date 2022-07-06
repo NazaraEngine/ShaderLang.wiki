@@ -8,7 +8,7 @@ Here you'll find pages written by the community (which means you can contribute!
 
 ## Language
 
-1. [NZSL-Basic-syntax](Basic syntax)
-2. [NZSL-Modules-and-imports](Modules and import system)
+1. [Basic syntax](https://github.com/NazaraEngine/ShaderLang/wiki/NZSL-Basic-syntax)
+2. [Modules and import system](https://github.com/NazaraEngine/ShaderLang/wiki/NZSL-Modules-and-imports)
 
 ## Library
