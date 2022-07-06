@@ -8,7 +8,7 @@ Here you'll find pages written by the community (which means you can contribute!
 
 ## Language
 
-1. [lang_syntax](Basic syntax)
-2. [lang_modules](Modules and import system)
+1. [NZSL-Basic-syntax](Basic syntax)
+2. [NZSL-Modules-and-imports](Modules and import system)
 
 ## Library
