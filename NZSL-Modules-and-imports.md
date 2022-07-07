@@ -83,7 +83,7 @@ struct Bar
     foo: Foo
 }
 
-struct Baz
+struct Qix
 {
 }
 ```
@@ -103,7 +103,7 @@ fn GetData(bar: Bar) -> i32
 }
 ```
 
-Here `Bar` exists as we asked for it, `Foo` exists as well (as it's required for `Bar`) but its identifier doesn't (which mean there's no `Foo` identifier here). `Baz` simply doesn't exist as we did not ask for it (and it's not required).
+Here `Bar` exists as we asked for it, `Foo` exists as well (as it's required for `Bar`) but its identifier doesn't (which mean there's no `Foo` identifier here). `Qix` simply doesn't exist as we did not ask for it (and it's not required).
 
 ## Import
 
