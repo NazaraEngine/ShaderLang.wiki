@@ -13,7 +13,9 @@ This is required as it gives two very important pieces of information to the com
 1) The NZSL version this file was written against (currently only 1.0 is available but this is expected to change in the future).
 2) The module name, if any.
 
-Here we are declaring an anonymous module, which is common for shaders directly given to the application/compiler, but giving it a name makes it importable in other shader sources, example:
+Module name must follow the same rules as regular identifiers, except they can contain dots (`Engine.Constants` is a valid name and has no additional meaning from `Engine_Constants`).
+
+Here's an example where we are declaring an anonymous module, which is common for shaders directly given to the application/compiler, but giving it a name makes it importable in other shader sources, example:
 
 **Debug.nzsl:**
 ```rs
@@ -64,6 +66,7 @@ NZSL (and many modern languages) uses modules which have the following advantage
 - Every module has its own scope, importing a module doesn't leak its scope into yours.
 - Modules needs to be parsed and compiled only once
 - You can choose what you want to import from a module
+- As each module is parsed separately, a single module doesn't have to compile with other NZSL versions than requested (see "Module versions" section)
 
 Non-necessary statements are discarded except when required, for example:
 
@@ -186,3 +189,114 @@ struct Bar {}
 
 // Bar struct is exported as Foo
 ```
+
+## How does the compiler finds modules?
+
+Since modules are found by their name and not by their path, we must give the compiler a way to find the corresponding module based on its name.
+
+### Standalone compiler (nzslc)
+
+All you have to do is to give the compiler a module file, or directory (which it will recursively find every module file), which will be parsed (not compiled) in a quick process to know about it.
+
+This is done using the `-m` or `--module` parameter:
+```bash
+nzslc -m file.nzsl -m directory/ --compile=spv shader.nzsl
+```
+
+### NZSL Library
+
+The library gives you more freedom about how modules are resolved. All you have to do is to fill the `shaderModuleResolver` field of the `nzsl::ShaderWriter::States` parameter of a generator with the instance of a class derived from `nzsl::ModuleResolver`.
+
+```cpp
+namespace nzsl
+{
+	class ModuleResolver
+	{
+		public:
+...
+			virtual Ast::ModulePtr Resolve(const std::string& moduleName) = 0;
+
+			NazaraSignal(OnModuleUpdated, ModuleResolver* /*resolver*/, const std::string& /*moduleName*/);
+	};
+}
+```
+
+The `Resolve` methods will be called once for every `import` statement found in the shader and the module it uses, and has to return the `nzsl::Ast::ModulePtr` (an alias of `std::shared_ptr<nzsl::Ast::Module>`) of the corresponding module (or an empty pointer if the module couldn't be found).  
+The returned module can be at any compilation step (just parsed or already processed).
+
+The easiest way of using modules with the NZSL library is to rely on the `nzsl::FilesystemModuleResolver` class, which implements module registering (from memory, files and directories) and can be used multiple times.
+
+```cpp
+#include <NZSL/FilesystemModuleResolver.hpp>
+#include <NZSL/Parser.hpp>
+#include <NZSL/SpirvWriter.hpp>
+
+int main()
+{
+	nzsl::Ast::ModulePtr shaderAst = nzsl::ParseFromFile("pbr.nzsl");
+
+	std::shared_ptr<nzsl::FilesystemModuleResolver> resolver = std::make_shared<nzsl::FilesystemModuleResolver>();
+	resolver->RegisterModule("Module.nzsl");
+	resolver->RegisterModuleDirectory("ModuleDirectory");
+
+	nzsl::ShaderWriter::States states;
+	states.shaderModuleResolver = resolver;
+
+	nzsl::SpirvWriter spirvWriter;
+	std::vector<std::uint32_t> spirv = spirvWriter.Generate(shaderAst, states);
+	// Give SPIR-V to Vulkan
+}
+```
+
+If the library was compiled with [efsw](https://github.com/SpartanJ/efsw) support (which is the case by default on desktop systems), you can set the second parameter of the `RegisterModuleDirectory` method to true to enable filesystem watching.  
+This will make `FilesystemModuleResolver` watch the folder for changes, which means it can update a module as soon as its file changed (which will trigger the `OnModuleUpdated` signal). This can be used to support [hotreloading of shaders](https://twitter.com/SirLynix/status/1504561094987239433).
+
+## Module versions
+
+The reason every module has to be associated with a version is to give the language the capability to evolve and break things without losing the ecosystem, in a way similar to [Rust Editions](https://doc.rust-lang.org/edition-guide/editions/index.html).
+
+For example, if in the future we were to decide that NZSL 2.0 uses the a C++-like syntax for functions declarations and inner types, this won't split the ecosystem.
+
+Example:
+
+**Module:**
+```cpp
+// This is just an example, NZSL 2.0 won't be as ugly as this
+
+[[nzsl_version("2.0")]]
+module("NextGenModule");
+
+[[public]] // C++ attribute syntax, public replacing export
+vec3<f32> GetColor() // C-like function definition and subtypes
+{
+    return vec3<f32>(1.0, 0.0, 1.0);
+}
+```
+
+**Shader:**
+```rs
+// Good old NZSL 1.0
+
+[nzsl_version("1.0")
+module;
+
+import GetColor from NextGenModule;
+
+struct FragOut
+{
+    [location(0)] color: vec3[f32]
+}
+
+[entry(frag)]
+fn main() -> FragOut
+{
+    let output: FragOut;
+    output.color = GetColor(); // no problem, vec3[f32] in this module and vec3<f32> in NextGenModule are recognized as the same type
+    return output;
+}
+```
+
+This is made possible by the usage of a NZSL 2.0 compiler, as it will be able to recognize both NZSL 1.0 and NZSL 2.0 and do what's needed to make them work together.  
+This way, a NZSL 2.0 shader can still use NZSL 1.0 modules, and vice versa.
+
+Of course this only works as long as common features are used, if NZSL 2.0 introduces a new type or statement that cannot be represented with NZSL 1.0, using it directly wouldn't be possible.
