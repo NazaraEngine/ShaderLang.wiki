@@ -1,5 +1,3 @@
-# NZSL modules
-
 Each .nzsl file defines a module as its first statement.
 
 Example:
@@ -54,7 +52,7 @@ The keys to this system are the `import` statement and the `[export]` attributes
 
 So, how does it work?
 
-## What's the difference between modules and #include?
+# What's the difference between modules and #include?
 
 Some C-like languages (such as C, C++, HLSL, GLSL with extensions, and more) uses the `#include` directive to import content from other files.
 
@@ -120,7 +118,7 @@ fn GetLightColor(data: LightData, index: u32) -> vec3[f32]
 
 Here `LightData` exists as we asked for it, `Light` exists as well (as it's required for `LightData`) but its identifier doesn't (which mean there's no `Light` identifier here). `WorldTransform` simply doesn't exist as we did not ask for it (and it's not required for `LightData` definition).
 
-## Import
+# Import
 
 `import` statements can appear anywhere in a source file and can import from 1 to N identifiers exported in another module.  
 Modules are exclusively referenced by the name they defined in their `module` directive, their file path don't play any role in the name passed to `import`.
@@ -185,7 +183,7 @@ import X as SecondId from Module;
 // FirstId and SecondId reference the same identifier
 ```
 
-## Export
+# Export
 
 In a module, only statements decorated with `[export]` can be imported in another module.  
 The following statements can be decorated with the `[export]` attribute:
@@ -202,11 +200,11 @@ struct Bar {}
 // Bar struct is exported as Foo
 ```
 
-## How does the compiler finds modules?
+# How does the compiler finds modules?
 
 Since modules are found by their name and not by their path, we must give the compiler a way to find the corresponding module based on its name.
 
-### Standalone compiler (nzslc)
+## Standalone compiler (nzslc)
 
 All you have to do is to give the compiler a module file, or directory, which will be parsed (not compiled) in a quick process to know about it.
 
@@ -220,7 +218,7 @@ The modules folder will be recursively explored and every `.nzsl` (textual NZSL)
 
 All specified modules are registered before the file compilation begins.
 
-### NZSL Library
+## NZSL Library
 
 The library gives you more freedom about how modules are resolved. All you have to do is to fill the `shaderModuleResolver` field of the `nzsl::ShaderWriter::States` parameter of a generator with the instance of a class derived from `nzsl::ModuleResolver`.
 
@@ -268,7 +266,7 @@ int main()
 Additionally, if the library was compiled with [efsw](https://github.com/SpartanJ/efsw) support (which is the case by default on desktop systems), you can set the second parameter of the `RegisterModuleDirectory` method to true to enable filesystem watching.  
 This will make `FilesystemModuleResolver` watch the folder for changes, which means it will reparse modules as soon as their files change on the filesystem (which will trigger the `OnModuleUpdated` signal). This can be used to support [hotreloading of shaders](https://twitter.com/SirLynix/status/1504561094987239433).
 
-## Module versions
+# Module versions
 
 The reason every module has to be associated with a version is to give the language the capability to evolve and break things without losing the ecosystem, in a way similar to [Rust Editions](https://doc.rust-lang.org/edition-guide/editions/index.html).
 
