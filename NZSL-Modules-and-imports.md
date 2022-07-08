@@ -25,7 +25,7 @@ module Debug;
 [export]
 fn GetDebugColor() -> vec3[f32]
 {
-    return vec3[f32](0.0, 1.0, 0.0);
+	return vec3[f32](0.0, 1.0, 0.0);
 }
 ```
 
@@ -38,15 +38,15 @@ import GetDebugColor from Debug;
 
 struct FragOut
 {
-    [location(0)] color: vec3[f32]
+	[location(0)] color: vec3[f32]
 }
 
 [entry(frag)]
 fn main() -> FragOut
 {
-    let output: FragOut;
-    output.color = GetDebugColor();
-    return output;
+	let output: FragOut;
+	output.color = GetDebugColor();
+	return output;
 }
 ```
 
@@ -73,21 +73,33 @@ Non-necessary statements are discarded except when required, for example:
 **Module:**
 ```rs
 [nzsl_version("1.0")]
-module Module;
+module EngineStructs;
 
-struct Foo
+option MaxLightCount: u32;
+
+[layout(std140)]
+struct Light
 {
-    data: i32
+	type: i32,
+	color: vec4[f32],
+	factor: vec2[f32],
+	parameter1: vec4[f32],
+	parameter2: vec4[f32],
+	parameter3: vec4[f32],
+	hasShadowMapping: u32
 }
 
 [export]
-struct Bar
+[layout(std140)]
+struct LightData
 {
-    foo: Foo
+	lights: array[Light, MaxLightCount],
+	lightCount: u32,
 }
 
-struct Qix
+struct WorldTransform
 {
+	transformMatrix: mat4[f32]
 }
 ```
 
@@ -96,17 +108,17 @@ struct Qix
 [nzsl_version("1.0")]
 module;
 
-import Bar from Module;
+import LightData from Module;
 
-// Bar identifier can be used
+// LightData identifier can be used
 
-fn GetData(bar: Bar) -> i32
+fn GetLightColor(data: LightData, index: u32) -> vec3[f32]
 {
-    return bar.foo.data; // While we can't use the Foo identifier, we can access it indirectly
+	return data.lights[index].color; // While we can't use the Light identifier, we can access it indirectly
 }
 ```
 
-Here `Bar` exists as we asked for it, `Foo` exists as well (as it's required for `Bar`) but its identifier doesn't (which mean there's no `Foo` identifier here). `Qix` simply doesn't exist as we did not ask for it (and it's not required).
+Here `LightData` exists as we asked for it, `Light` exists as well (as it's required for `LightData`) but its identifier doesn't (which mean there's no `Light` identifier here). `WorldTransform` simply doesn't exist as we did not ask for it (and it's not required for `LightData` definition).
 
 ## Import
 
@@ -267,9 +279,9 @@ Example:
 module("NextGenModule");
 
 [[public]] // C++ attribute syntax, public replacing export
-vec3<f32> GetColor() // C-like function definition and subtypes
+Vector<3, float> GetColor() // C-like function definition and subtypes
 {
-    return vec3<f32>(1.0, 0.0, 1.0);
+	return Vector<3, float>{ 1.0, 0.0, 1.0 }; //< bracket initialization
 }
 ```
 
@@ -284,15 +296,15 @@ import GetColor from NextGenModule;
 
 struct FragOut
 {
-    [location(0)] color: vec3[f32]
+	[location(0)] color: vec3[f32]
 }
 
 [entry(frag)]
 fn main() -> FragOut
 {
-    let output: FragOut;
-    output.color = GetColor(); // no problem, vec3[f32] in this module and vec3<f32> in NextGenModule are recognized as the same type
-    return output;
+	let output: FragOut;
+	output.color = GetColor(); // no problem, vec3[f32] in this module and Vector<3, float> in NextGenModule are recognized as the same type
+	return output;
 }
 ```
 
