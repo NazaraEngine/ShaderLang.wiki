@@ -208,12 +208,17 @@ Since modules are found by their name and not by their path, we must give the co
 
 ### Standalone compiler (nzslc)
 
-All you have to do is to give the compiler a module file, or directory (which it will recursively find every module file), which will be parsed (not compiled) in a quick process to know about it.
+All you have to do is to give the compiler a module file, or directory, which will be parsed (not compiled) in a quick process to know about it.
 
 This is done using the `-m` or `--module` parameter:
 ```bash
-nzslc -m file.nzsl -m directory/ --compile=spv shader.nzsl
+nzslc -m file.nzsl -m modules/ --compile=spv shader.nzsl
 ```
+
+Here, the file.nzsl module will be parsed and registered as an available module.
+The modules folder will be recursively explored and every `.nzsl` (textual NZSL) and `.nzslb` (binary NZSL) file will be registered.
+
+All specified modules are registered before the file compilation begins.
 
 ### NZSL Library
 
@@ -233,10 +238,10 @@ namespace nzsl
 }
 ```
 
-The `Resolve` methods will be called once for every `import` statement found in the shader and the module it uses, and has to return the `nzsl::Ast::ModulePtr` (an alias of `std::shared_ptr<nzsl::Ast::Module>`) of the corresponding module (or an empty pointer if the module couldn't be found).  
+The `Resolve` methods will be called once for every `import` statement found in the shader and the modules it uses, and has to return the `nzsl::Ast::ModulePtr` (an alias of `std::shared_ptr<nzsl::Ast::Module>`) of the corresponding module (or an empty pointer if the module couldn't be found).  
 The returned module can be at any compilation step (just parsed or already processed).
 
-The easiest way of using modules with the NZSL library is to rely on the `nzsl::FilesystemModuleResolver` class, which implements module registering (from memory, files and directories) and can be used multiple times.
+The easiest way to use modules with the NZSL library is to rely on the `nzsl::FilesystemModuleResolver` class, which implements module registering (from memory, files and directories) and can be used multiple times.
 
 ```cpp
 #include <NZSL/FilesystemModuleResolver.hpp>
@@ -260,8 +265,8 @@ int main()
 }
 ```
 
-If the library was compiled with [efsw](https://github.com/SpartanJ/efsw) support (which is the case by default on desktop systems), you can set the second parameter of the `RegisterModuleDirectory` method to true to enable filesystem watching.  
-This will make `FilesystemModuleResolver` watch the folder for changes, which means it can update a module as soon as its file changed (which will trigger the `OnModuleUpdated` signal). This can be used to support [hotreloading of shaders](https://twitter.com/SirLynix/status/1504561094987239433).
+Additionally, if the library was compiled with [efsw](https://github.com/SpartanJ/efsw) support (which is the case by default on desktop systems), you can set the second parameter of the `RegisterModuleDirectory` method to true to enable filesystem watching.  
+This will make `FilesystemModuleResolver` watch the folder for changes, which means it will reparse modules as soon as their files change on the filesystem (which will trigger the `OnModuleUpdated` signal). This can be used to support [hotreloading of shaders](https://twitter.com/SirLynix/status/1504561094987239433).
 
 ## Module versions
 
