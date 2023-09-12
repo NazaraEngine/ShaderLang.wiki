@@ -57,7 +57,7 @@ struct Matrices
 
 external
 {
-	matrices: uniform[Matrices]
+	[binding(0)] matrices: uniform[Matrices]
 }
 
 struct VertIn
@@ -68,7 +68,7 @@ struct VertIn
 
 struct VertOut
 {
-	[location(0)] color: vec3[f32]
+	[location(0)] color: vec4[f32],
 	[builtin(position)] pos: vec4[f32]
 }
 
