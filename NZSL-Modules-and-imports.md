@@ -183,6 +183,34 @@ import X as SecondId from Module;
 // FirstId and SecondId reference the same identifier
 ```
 
+# Import module
+
+In the latest version of NZSL (see https://github.com/NazaraEngine/ShaderLang/issues/57), it's now possible to import a module identifier.
+
+For example:
+```rs
+[nzsl_version("1.0")]
+module Module;
+
+[export]
+fn MyFunction()
+{
+    // ...
+}
+
+```rs
+import Module;
+
+// Module.MyFunction is now available, but "MyFunction" doesn't exist as a single identifier
+```
+
+You can also rename modules:
+```rs
+import Module as Mod;
+
+// Mod.MyFyunction is now available
+```
+
 # Export
 
 In a module, only statements decorated with `[export]` can be imported in another module.  
