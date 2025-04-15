@@ -101,7 +101,80 @@ So if you're familiar with HLSL or GLSL, it should feel familiar yet a bit diffe
 
 First of all, it's a bit more verbose than GLSL by choice (`vec3[f32]` instead of `vec3` for example), but it also has type inference and allows you to define multiple shaders stages inside of the same file (it also has modules which are described on their own page).
 
+# Basic Types
+
+## Primitive types
+
+* `bool`: boolean value taking `true` or `false`
+* `f32`: 32bits floating-point value (commonly called `float`)
+* `f64`: 64bits floating-point value (commonly called `double`) - requires the `float64` feature (see module declaration)
+* `i32`: Signed 32bits integer
+* `u32`: Unsigned 32bits integer
+* `()`: No type, rarely used
+
+## Vector types
+
+Vector types are made of primitive types, using `[]` as a type specifier, giving `vecN[type]` syntax (with N between 2 and 4), for example:
+* `vec3[f32]` is a three components vector made of 32bits floating-point values
+* `vec2[bool]` is a two components vector made of bool values.
+
+## Matrix types
+
+Matrix types are declared using:
+1) `matNxM[type]`: A matrix with n columns and m rows (examples: `mat2x2`, `mat4x3`).
+2) `matn[type]`: Common shorthand for `matNxN[type]` which is a square matrix with n columns and n rows.
+
+# Attributes
+
+NZSL allows one to tag statements and expressions with attributes with the following form: `[attr] statement` or `[attr(value)] statement`.
+
+This is used to give important parameters to the compiler, for example to declare the entry point of a shader you would write:
+```rs
+[entry(frag)] //< attribute entry with frag as a parameter
+fn main()
+{
+    // ...
+}
+```
+
 # The module statement
+
+Modules are the basic compilation unit of NZSL, each module is compiled separately.
+
+The very first statement of a NZSL file should be the **module statement**, for example:
+```rs
+// You can have comments here
+[nzsl_version("1.0")]
+module;
+```
+
+This declares an **anonymous module**.
+
+Module can also be named in the following way:
+```rs
+[nzsl_version("1.0")]
+module MyEngine.MyModule; //< a module name can take multiple identifiers separated (or not) by a dot
+```
+
+Naming a module may be useful to [import](https://github.com/NazaraEngine/ShaderLang/wiki/NZSL-Modules-and-imports#import) it in another module.
+
+The module statement requires a `nzsl_version` attribute, taking a string parameter which much follow the versionning schema of NZSL `x.y(.z)`, for now only the `1.0` version is valid. This indicates the NZSL version used to write this module, allowing the language to break retrocompatibility in future update if required without breaking existing shader files (as explained [here](https://github.com/NazaraEngine/ShaderLang/wiki/NZSL-Modules-and-imports#module-versions)).
+
+The module statement can also take the following attributes:
+* `author`: takes a string, indicates the module author (can only appear once), has no semantic meaning.
+* `desc`: takes a string, gives the module a description (can only appear once), has no semantic meaning.
+* `license`: takes a string, indicates the module license (can only appear once), has no semantic meaning.
+* `feature`: takes a `ModuleFeature`, enables the usage of an additional feature for this module. 
+
+A complete example is:
+```rs
+[nzsl_version("1.0")]
+[author("Lynix")]
+[desc("A simple example module")]
+[license("Public domain")]
+[feature(float64), feature(texture1D)]
+module Examples.Name;
+```
 
 # Struct declaration
 
