@@ -140,7 +140,7 @@ fn main()
 
 ### Compound assignment pass
 
-This pass removes compound assignment and turns them to variable assignations.
+This pass removes compound assignment and turns them to variable assignments.
 
 ```rs
 fn main()
