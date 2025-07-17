@@ -53,13 +53,40 @@ This is the most important pass, it's responsible for resolving identifiers, typ
 
 It's also responsible for removing aliases and handling loop unrolling.
 
+One of the most important thing it does is to give a unique id to every variable/struct/function/etc. allowing to resolve identifiers to simple numerical id later.
+
+For example:
+```rs
+let x: i32 = 42;
+let y = x + 1;
+```
+becomes after parsing:
+```
+DeclareVariableStatement(name: "x", type: Identifier("i32"), value: ConstantValue(42))
+DeclareVariableStatement(name: "y", value: BinaryExpression(op: Add, lhs: Identifier("x"), rhs: ConstantValue(1)))
+```
+
+Resolve pass will roughly transform this into:
+```
+0 = DeclareVariableStatement(name: "x", type: PrimitiveType::Int32, value: ConstantValue(42))
+1 = DeclareVariableStatement(name: "y", type: PrimitiveType::Int32, value: BinaryExpression(op: Add, lhs: VariableValueExpression(0), rhs: ConstantValue(1)))
+```
+
+Notice how `y` type was infered from it's initial value.
+
+The resolve pass is also responsible to give each expression the right type depending on what it's doing.
+
 ### Validation pass
 
 This pass tries to validate the correctness of the whole AST.
 
+This pass doesn't change the AST and is optional, it's recommanded to have it to catch errors.
+
+Note that it doesn't re-validate what's validated by resolve and binding resolver passes for performance reasons.
+
 ### Binding resolver pass
 
-This pass resolves the bindings on external blocks
+This pass resolves the bindings on external blocks.
 
 ### Branch splitter pass
 
