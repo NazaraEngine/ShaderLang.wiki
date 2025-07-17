@@ -189,7 +189,7 @@ fn main()
 }
 ```
 
-It can also removes branches where the condition is known to be either true or false at compilation:
+It can also remove branches where the condition is known to be either true or false at compilation:
 ```rs
 [entry(frag)]
 fn main()
