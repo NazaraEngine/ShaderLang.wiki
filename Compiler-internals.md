@@ -51,8 +51,6 @@ The AST from the parser will undergo a few transformations in multiple passes.
 
 This is the most important pass, it's responsible for resolving identifiers, types and imports.
 
-It's also responsible for removing aliases and handling loop unrolling.
-
 One of the most important thing it does is to give a unique id to every variable/struct/function/etc. allowing to resolve identifiers to simple numerical id later.
 
 For example:
@@ -83,6 +81,36 @@ This pass tries to validate the correctness of the whole AST.
 This pass doesn't change the AST and is optional, it's recommanded to have it to catch errors.
 
 Note that it doesn't re-validate what's validated by resolve and binding resolver passes for performance reasons.
+
+### Alias removal
+
+This pass resolves all aliases types to their original counterparts. It's mostly done to simplify shader backends.
+It also removes alias declaration from the AST.
+
+**Example:**
+```rs
+[nzsl_version("1.1")
+module;
+
+alias float = f32;
+
+fn main()
+{
+    let x: float = 3.14159;
+}
+```
+=>
+```rs
+[nzsl_version("1.1")
+module;
+
+fn main()
+{
+    let x: f32 = 3.14159;
+}
+```
+
+It's been to perform this transformation last so that error messages are reported using the user aliases.
 
 ### Binding resolver pass
 
@@ -366,6 +394,101 @@ fn main()
 ### Identifier pass
 
 This pass renames identifiers to avoid forbidden names (especially for GLSL)
+
+### Loop unrolling pass
+
+This pass handles the `[unroll]` attribute on for and for-each loops, it then removes the loop and replaces it with the loop statement multiple times.
+
+For `for` loops, the counter becomes `const`, for `for-each` loops it becomes a variable.
+
+**Example (for unrolling):**
+```rs
+[entry(frag)]
+fn main()
+{
+	let color = (0.0).xxxx;
+
+	[unroll]
+	for i in 0 -> 10 : 2
+	{
+		color += data.lights[i].color;
+	}
+}
+```
+=>
+```rs
+[entry(frag)]
+fn main()
+{
+	let color: vec4[f32] = (0.0).xxxx;
+	{
+		const i: i32 = 0;
+
+		color += data.lights[i].color;
+	}
+
+	{
+		const i: i32 = 2;
+
+		color += data.lights[i].color;
+	}
+
+	{
+		const i: i32 = 4;
+
+		color += data.lights[i].color;
+	}
+
+	{
+		const i: i32 = 6;
+
+		color += data.lights[i].color;
+	}
+
+	{
+		const i: i32 = 8;
+
+		color += data.lights[i].color;
+	}
+}
+```
+
+**Example (for-each unrolling):**
+```rs
+[entry(frag)]
+fn main()
+{
+	let color = (0.0).xxxx;
+
+	[unroll]
+	for light in data.lights
+	{
+		color += light.color;
+	}
+}
+```
+=>
+```rs
+[entry(frag)]
+fn main()
+{
+	let color: vec4[f32] = (0.0).xxxx;
+	{
+		let light: Light = data.lights[0];
+		color += light.color;
+	}
+
+	{
+		let light: Light = data.lights[1];
+		color += light.color;
+	}
+
+	{
+		let light: Light = data.lights[2];
+		color += light.color;
+	}
+}
+```
 
 ### Matrix pass
 
