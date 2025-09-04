@@ -114,12 +114,64 @@ It's been to perform this transformation last so that error messages are reporte
 
 ### Binding resolver pass
 
-This pass resolves the bindings on external blocks.
+This pass resolves the `[set(N)]`, `[binding(N)]` and `[auto_binding]` attributes on external blocks. It gives each external variable a unique set+binding pair.
+
+***Example:
+```rs
+[auto_binding]
+external
+{
+	tex1: sampler2D[f32],
+	tex2: sampler2D[f32],
+	foo : push_constant[Foo],
+	[binding(4)] tex3: sampler2D[f32],
+	[binding(0)] tex4: sampler2D[f32]
+}
+
+[auto_binding(true)]
+external
+{
+	tex5: array[sampler2D[f32], 3],
+	tex6: sampler_cube[f32]
+}
+
+[auto_binding(false)]
+external
+{
+	[binding(8)] tex7: sampler2D[f32]
+}
+```
+=>
+```rs
+[auto_binding(true)]
+external
+{
+	[set(0), binding(1)] tex1: sampler2D[f32],
+	[set(0), binding(2)] tex2: sampler2D[f32],
+	foo: push_constant[Foo],
+	[set(0), binding(4)] tex3: sampler2D[f32],
+	[set(0), binding(0)] tex4: sampler2D[f32]
+}
+
+[auto_binding(true)]
+external
+{
+	[set(0), binding(5)] tex5: array[sampler2D[f32], 3],
+	[set(0), binding(3)] tex6: sampler_cube[f32]
+}
+
+[auto_binding(false)]
+external
+{
+	[set(0), binding(8)] tex7: sampler2D[f32]
+}
+```
 
 ### Branch splitter pass
 
 This pass splits branches with multiple conditions (else if) to multiple branches.
 
+**Example:**  
 ```rs
 [entry(frag)]
 fn main()
