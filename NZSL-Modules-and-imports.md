@@ -120,7 +120,7 @@ Here `LightData` exists as we asked for it, `Light` exists as well (as it's requ
 
 # Import
 
-`import` statements can appear anywhere in a source file and can import from 1 to N identifiers exported in another module.  
+`import` statements can appear anywhere at the root level in a module and can import from 1 to N identifiers exported in another module.  
 Modules are exclusively referenced by the name they defined in their `module` directive, their file path don't play any role in the name passed to `import`.
 
 Examples:
