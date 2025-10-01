@@ -116,7 +116,7 @@ fn GetLightColor(data: LightData, index: u32) -> vec3[f32]
 }
 ```
 
-Here `LightData` exists as we asked for it, `Light` exists as well (as it's required for `LightData`) but its identifier doesn't (which mean there's no `Light` identifier here). `WorldTransform` simply doesn't exist as we did not ask for it (and it's not required for `LightData` definition).
+Here `LightData` exists as we asked for it, `Light` exists as well (as it's required for `LightData`) but its identifier doesn't (which mean `Light` has no meaning here). `WorldTransform` simply doesn't exist as we did not ask for it (and it's not required for `LightData` definition).
 
 # Import
 
@@ -182,6 +182,8 @@ import X as SecondId from Module;
 
 // FirstId and SecondId reference the same identifier
 ```
+
+Recursive import are not supported (A importing B importing A).
 
 # Import module
 
@@ -249,13 +251,13 @@ nzslc -m file.nzsl -m modules/ --compile=spv shader.nzsl
 ```
 
 Here, the file.nzsl module will be parsed and registered as an available module.
-The modules folder will be recursively explored and every `.nzsl` (textual NZSL) and `.nzslb` (binary NZSL) file will be registered.
+The modules folder will be recursively explored and every `.nzsl` (textual NZSL), `.nzslb` (binary NZSL) and `.nzsla` (NZSL archive) file will be registered.
 
-All specified modules are registered before the file compilation begins.
+All specified modules are registered before the main module compilation begins.
 
 ## NZSL Library
 
-The library gives you more freedom about how modules are resolved. All you have to do is to fill the `shaderModuleResolver` field of the `nzsl::ShaderWriter::States` parameter of a generator with the instance of a class derived from `nzsl::ModuleResolver`.
+The library gives you more freedom about how modules are resolved. All you have to do is to fill the `shaderModuleResolver` field of the `nzsl::BackendParameters` parameter of a backend with the instance of a class derived from `nzsl::ModuleResolver`.
 
 ```cpp
 namespace nzsl
@@ -272,7 +274,7 @@ namespace nzsl
 ```
 
 The `Resolve` methods will be called once for every `import` statement found in the shader and the modules it uses, and has to return the `nzsl::Ast::ModulePtr` (an alias of `std::shared_ptr<nzsl::Ast::Module>`) of the corresponding module (or an empty pointer if the module couldn't be found).  
-The returned module can be at any compilation step (just parsed or already processed).
+The returned module can be at any compatible compilation step (just parsed or already resolved).
 
 The easiest way to use modules with the NZSL library is to rely on the `nzsl::FilesystemModuleResolver` class, which implements module registering (from memory, files and directories) and can be used multiple times.
 
@@ -289,11 +291,11 @@ int main()
 	resolver->RegisterModule("Module.nzsl");
 	resolver->RegisterModuleDirectory("ModuleDirectory");
 
-	nzsl::ShaderWriter::States states;
-	states.shaderModuleResolver = resolver;
+	nzsl::BackendParameters parameters;
+	parameters.shaderModuleResolver = resolver;
 
 	nzsl::SpirvWriter spirvWriter;
-	std::vector<std::uint32_t> spirv = spirvWriter.Generate(shaderAst, states);
+	std::vector<std::uint32_t> spirv = spirvWriter.Generate(shaderAst, parameters);
 	// Give SPIR-V to Vulkan
 }
 ```
