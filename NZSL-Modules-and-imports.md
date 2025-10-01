@@ -8,7 +8,7 @@ module;
 
 This is required as it gives two very important pieces of information to the compiler:
 
-1) The NZSL version this file was written against (currently only 1.0 is available but this is expected to change in the future).
+1) The NZSL version this file was written against.
 2) The module name, if any.
 
 Module name must follow the same rules as regular identifiers, except they can contain dots (`Engine.Constants` is a valid name and has no additional meaning from `Engine_Constants`).
