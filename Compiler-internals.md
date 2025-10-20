@@ -9,17 +9,17 @@ The source code is translated into a list of tokens.
 This is where some sequences of characters are understood as tokens (for example `-` is the Minus token but `->` is the Arrow token).  
 This is also where literals (integers/floats/strings), identifiers and comments are handled.
 
-Each token is linked to a source filepath and starting line/column along with an ending line/column, to be able to point at a source code position if errors are found, at any compilation stage.
+Each token is linked to a source filepath and starting line/column along with an ending line/column, to be able to point at a source code position if errors are found at any compilation stage.
 
 For example `let foo = 42;` becomes `Let Identifier(foo) Equal IntegerValue(42) Semicolon`.
 
-Note that as this steps, types aren't known. `let x: vec3[f32];` is `Let Identifier(x) Colon Identifier(vec3) OpenSquareBracket Identifier(f32) ClosingSquareBracket`.
+Note that as this steps, types aren't known. `let x: vec3[f32];` becomes `Let Identifier(x) Colon Identifier(vec3) OpenSquareBracket Identifier(f32) ClosingSquareBracket`.
 
 ## Parsing
 
 The parser takes a token list and outputs an Abstract Syntax Tree.
 
-This is where tokens are associated together to form nodes, for example with `Let Identifier(foo) Equal IntegerValue(42) Semicolon` (`let foo = 42;`):
+This is where tokens are associated together to form nodes.
 
 ### Example
 
@@ -37,11 +37,15 @@ Of course this is a simplified example as variables are not expected outside of 
 
 ### Types and expressions
 
-Types and expressions are processed the same way at this point, for example:
+In NZSL AST, types are expressions that are resolved at compilation time.
+
+So types and expressions are parsed the same way at this point, for example:
 - `arr[idx]`, "Access the `idx` entry of the `arr` array", is `AccessIdentifierExpression(expression: IdentifierExpression("arr"), identifier: "idx")`
 - `vec3[f32]`, "vector of three floating-point type", is `AccessIdentifierExpression(expression: IdentifierExpression("vec3"), identifier: "f32")`
 
-Types will be resolved in the next step.
+The only difference between the two is the location they are expected (type expressions are expected only in some places such as variable declaration, structure member declaration, etc.).
+
+Types will be resolved in the next step by the resolve pass.
 
 ## AST Transformations
 
@@ -72,7 +76,7 @@ Resolve pass will roughly transform this into:
 
 Notice how `y` type was infered from it's initial value.
 
-The resolve pass is also responsible to give each expression the right type depending on what it's doing.
+The resolve pass is also responsible to give each expression the right type depending on its value, in the previous example `VariableValueExpression` inherit the same expression type as the variable it's referring to (`i32`) and the `BinaryExpression` type is deduced from its operation and operands (giving it `i32` as well), giving the right type to the variable declaration.
 
 ### Validation pass
 
@@ -80,7 +84,7 @@ This pass tries to validate the correctness of the whole AST.
 
 This pass doesn't change the AST and is optional, it's recommanded to have it to catch errors.
 
-Note that it doesn't re-validate what's validated by resolve and binding resolver passes for performance reasons.
+Note that it doesn't re-validate what's validated by resolve and binding resolver passes for performance reasons. (it may change in the future since it's quite fast).
 
 ### Alias removal
 
@@ -110,7 +114,7 @@ fn main()
 }
 ```
 
-It's been to perform this transformation last so that error messages are reported using the user aliases.
+It's good to perform this transformation last so that error messages are reported using the user aliases.
 
 ### Binding resolver pass
 
@@ -169,7 +173,7 @@ external
 
 ### Branch splitter pass
 
-This pass splits branches with multiple conditions (else if) to multiple branches.
+This pass splits branches with multiple conditions (else if) to multiple branches, which helps with SPIR-V generation.
 
 **Example:**  
 ```rs
@@ -381,7 +385,7 @@ fn main() -> Output
 
 ### For to while pass
 
-This passes replaces for and for each statements to while
+This passes replaces for and for-each statements to while statements (SPIR-V doesn't support for statements and GLSL doesn't support for-each statements)
 
 **For**
 ```rs
@@ -445,7 +449,7 @@ fn main()
 
 ### Identifier pass
 
-This pass renames identifiers to avoid forbidden names (especially for GLSL)
+This pass renames identifiers to avoid forbidden names (especially for GLSL).
 
 ### Loop unrolling pass
 
@@ -629,4 +633,4 @@ The processed AST is then given to the final backend, responsible to output GLSL
 
 Since NZSL supports and was designed around options, compile-time constants whose value is given by the application (to support uber/specialized shaders), the compiler supports partial compilation.
 
-Partial compilation is a special compiler mode where it will resolve everything it can but identify and leave unresolvable code for a later pass.
+Partial compilation is a special compiler mode where it will resolve everything it can but identify and leave unresolvable code for a later pass. It allows for potentially invalid AST even though it tries to validate everything it can.
